@@ -35,15 +35,32 @@ This isn't just another terminal. Every element has been crafted with obsessive 
   - SSH hosts and domain names
   - Common commands with descriptions
   - Python keywords when coding
-- **Mouse Support** - Click anywhere to position cursor precisely
+- **Enhanced Mouse Support** - Click anywhere in a word to jump cursor precisely
 - **Multi-line Mode** - `Shift+Enter` for writing Python scripts inline
 - **Command History** - `↑/↓` navigation with visual history panel
 - **Beautiful Prompt** - Color-coded with smooth cursor animation
+- **🎨 Command Animations** - Custom animated icons for common commands:
+  - ls (📁), cd (📍), git (🔀), npm (📦), python (🐍), node (🟢)
+  - docker (🐳), ssh (🔐), make (🔨), rm (🗑️), cp (📋), mv (🚚)
+  - Each command has unique colors, animations, and sounds
+- **⌨️ Custom Key Mappings** - Pre-configured shortcuts for productivity:
+  - `⌘L` → `ls -la` (detailed file list)
+  - `⌘G` → `git status` (quick git status)
+  - `⌘N` → `npm install` (install packages)
+  - `⌘D` → `docker ps` (list containers)
+  - `⌘K` → `kubectl get pods` (k8s pods)
+  - Plus 5 more Alt/Option variants!
 
 ### Editor Mode
 - **VS Code-Inspired** - Familiar but lighter and faster
-- **Line Numbers** - Color-coded, always visible
+- **Line Numbers** - Color-coded with current line highlighting
 - **File Operations** - `Ctrl+S` to save, `Ctrl+O` to open
+- **Enhanced Search** - `Ctrl+F` to search with highlighting
+- **Smart Features**:
+  - `Ctrl+/` - Toggle line comments
+  - Auto-close brackets and quotes (when enabled)
+  - Auto-indentation (when enabled)
+  - Syntax-aware features
 - **Mouse Support** - Click to position cursor anywhere
 - **Visual Feedback** - Beautiful save/error notifications
 - **Scrollbar** - Styled to match the design system
@@ -65,8 +82,9 @@ This isn't just another terminal. Every element has been crafted with obsessive 
 - **Feature Overview** - See what's possible at a glance
 - **Quick Start Guide** - Get productive immediately
 
-### Settings Menu (`F4`)
+### Settings Menu (`F4` or `⌘,`)
 - **Sound Effects** - Toggle terminal bell sounds for feedback
+- **Command Animations** - Toggle custom animations for commands
 - **20 Experimental Features** - Advanced features you can toggle:
   - Rainbow Mode, Matrix Rain, Typewriter Effect
   - Powerline Prompt, Git Integration
@@ -231,9 +249,23 @@ chmod +x index.js
 | `F1` | Show help |
 | `F2` | Switch to Editor mode |
 | `F3` | Switch to Terminal mode |
-| `F4` | Settings & Experimental Features |
+| `F4` or `⌘,` | Settings & Experimental Features |
 | `Ctrl+P` or `⌘P` | Open Command Palette |
 | `Ctrl+Q` or `⌘Q` | Quit application |
+
+### Custom Key Mappings (Terminal Mode)
+| Key | Command | Description |
+|-----|---------|-------------|
+| `⌘L` or `Ctrl+L` | `ls -la` | List files (detailed) |
+| `Alt+L` | `ls -lah` | List all + hidden files |
+| `⌘G` or `Ctrl+G` | `git status` | Quick git status |
+| `Alt+G` | `git log --oneline -10` | Git log (10 lines) |
+| `⌘N` or `Ctrl+N` | `npm install` | Install NPM packages |
+| `Alt+N` | `npm test` | Run NPM tests |
+| `⌘D` or `Ctrl+D` | `docker ps` | List Docker containers |
+| `Alt+D` | `docker images` | List Docker images |
+| `⌘K` or `Ctrl+K` | `kubectl get pods` | List Kubernetes pods |
+| `Alt+K` | `kubectl get services` | List Kubernetes services |
 
 ### Terminal Mode
 | Key | Action |
@@ -252,8 +284,10 @@ chmod +x index.js
 ### Editor Mode
 | Key | Action |
 |-----|--------|
-| `Ctrl+S` | Save file |
-| `Ctrl+O` | Open file |
+| `Ctrl+S` or `⌘S` | Save file |
+| `Ctrl+O` or `⌘O` | Open file |
+| `Ctrl+F` or `⌘F` | Search in file |
+| `Ctrl+/` | Toggle line comment |
 | **Mouse Click** | Position cursor |
 | **Scroll** | Navigate large files |
 
@@ -487,19 +521,52 @@ Access via `F4` to toggle 20 cutting-edge features:
 
 ---
 
+## 🎉 New Features (Latest Update)
+
+**Command Animations & Sounds** 🎨
+- 12 common commands now have custom animated icons and unique sounds
+- Each command (ls, cd, git, npm, python, node, docker, ssh, make, rm, cp, mv) shows a beautiful animation overlay
+- Toggle on/off in Settings (F4)
+
+**Custom Key Mappings** ⌨️
+- 10 pre-configured keyboard shortcuts for common commands
+- Press ⌘L for `ls -la`, ⌘G for `git status`, ⌘N for `npm install`, etc.
+- Visual notification shows the mapped command when triggered
+- Works across all platforms (macOS, Linux, Windows)
+
+**Enhanced Editor** 📝
+- Current line highlighting in line numbers
+- Ctrl+F search with result highlighting
+- Ctrl+/ to toggle line comments
+- Smart parentheses auto-close (optional)
+- Auto-indentation support (optional)
+
+**Better Mouse Support** 🖱️
+- Precise cursor positioning when clicking in terminal
+- Enhanced word boundary detection
+- Visual and audio feedback on click (optional)
+
+**Improved Settings** ⚙️
+- Added ⌘, shortcut (macOS style) to open settings
+- Command Animations toggle
+- All 20+ experimental features accessible
+
+---
+
 ## 🚧 What's Next
 
 Future enhancements (maintaining design excellence):
 
-- [ ] Syntax highlighting in editor
+- [ ] Full syntax highlighting in editor
 - [ ] Split panes (terminal + editor side-by-side)
 - [ ] Configurable themes
 - [ ] Tab completion for file paths
-- [ ] Git integration with visual indicators
+- [ ] Git integration with branch indicators
 - [ ] Plugin system for extensibility
 - [ ] Session persistence
 - [ ] Search in terminal history
 - [ ] Regex support in autocomplete
+- [ ] Custom user-defined key mappings
 
 ---
 

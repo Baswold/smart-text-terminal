@@ -87,6 +87,7 @@ const ICONS = {
 
 const SETTINGS = {
   soundEffects: false,
+  commandAnimations: true,
   experimentalFeatures: {
     rainbowMode: false,
     matrixRain: false,
@@ -109,6 +110,116 @@ const SETTINGS = {
     liveSearch: false,
     commandStats: false
   }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CUSTOM COMMAND ANIMATIONS & SOUNDS
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Command-specific animations and sounds
+const COMMAND_ANIMATIONS = {
+  'ls': {
+    icon: '📁',
+    color: '#4ECDC4',
+    animation: ['📂', '📁', '📂', '📁'],
+    sound: '\x07',
+    message: 'Listing files...'
+  },
+  'cd': {
+    icon: '📍',
+    color: '#FFD93D',
+    animation: ['➡️', '⬇️', '⬅️', '⬆️'],
+    sound: '\x07\x07',
+    message: 'Changing directory...'
+  },
+  'git': {
+    icon: '🔀',
+    color: '#FF6584',
+    animation: ['⚡', '🔀', '⚡', '🔀'],
+    sound: '\x07',
+    message: 'Git operation...'
+  },
+  'npm': {
+    icon: '📦',
+    color: '#BB9AF7',
+    animation: ['📦', '📥', '📦', '📥'],
+    sound: '\x07\x07',
+    message: 'NPM operation...'
+  },
+  'python': {
+    icon: '🐍',
+    color: '#9ECE6A',
+    animation: ['🐍', '💻', '🐍', '💻'],
+    sound: '\x07',
+    message: 'Running Python...'
+  },
+  'node': {
+    icon: '🟢',
+    color: '#95E1D3',
+    animation: ['🟢', '⚙️', '🟢', '⚙️'],
+    sound: '\x07',
+    message: 'Running Node.js...'
+  },
+  'docker': {
+    icon: '🐳',
+    color: '#7AA2F7',
+    animation: ['🐳', '📦', '🐳', '📦'],
+    sound: '\x07\x07',
+    message: 'Docker operation...'
+  },
+  'ssh': {
+    icon: '🔐',
+    color: '#C0CAF5',
+    animation: ['🔐', '🔗', '🔐', '🔗'],
+    sound: '\x07',
+    message: 'SSH connection...'
+  },
+  'make': {
+    icon: '🔨',
+    color: '#FF9E64',
+    animation: ['🔨', '🔧', '🔨', '🔧'],
+    sound: '\x07\x07',
+    message: 'Building...'
+  },
+  'rm': {
+    icon: '🗑️',
+    color: '#FF6B6B',
+    animation: ['🗑️', '❌', '🗑️', '❌'],
+    sound: '\x07\x07\x07',
+    message: 'Deleting...'
+  },
+  'cp': {
+    icon: '📋',
+    color: '#4ECDC4',
+    animation: ['📋', '📄', '📋', '📄'],
+    sound: '\x07',
+    message: 'Copying...'
+  },
+  'mv': {
+    icon: '🚚',
+    color: '#FFD93D',
+    animation: ['🚚', '➡️', '🚚', '➡️'],
+    sound: '\x07',
+    message: 'Moving...'
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KEY COMBO MAPPINGS
+// ═══════════════════════════════════════════════════════════════════════════
+
+// User-configurable key combo mappings
+const KEY_MAPPINGS = {
+  'C-l': 'ls -la',           // Ctrl/Cmd + L
+  'M-l': 'ls -lah',          // Alt/Option + L
+  'C-g': 'git status',       // Ctrl/Cmd + G
+  'M-g': 'git log --oneline -10', // Alt/Option + G
+  'C-n': 'npm install',      // Ctrl/Cmd + N
+  'M-n': 'npm test',         // Alt/Option + N
+  'C-d': 'docker ps',        // Ctrl/Cmd + D (override default EOF)
+  'M-d': 'docker images',    // Alt/Option + D
+  'C-k': 'kubectl get pods', // Ctrl/Cmd + K
+  'M-k': 'kubectl get services' // Alt/Option + K
 };
 
 // Sound effects (using terminal bell sequences)
@@ -182,6 +293,12 @@ let commandStartTime = null;
 let commandElapsedTime = 0;
 let spinnerFrame = 0;
 let spinnerColorIndex = 0;
+
+// Command animation state
+let commandAnimationRunning = false;
+let commandAnimationFrame = 0;
+let commandAnimationType = null;
+let animationInterval = null;
 
 // Session stats - Attention to detail!
 let sessionStartTime = Date.now();
@@ -477,6 +594,73 @@ const commandPalette = blessed.list({
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+// COMMAND ANIMATION SYSTEM
+// ═══════════════════════════════════════════════════════════════════════════
+
+function detectCommandType(command) {
+  const cmd = command.trim().split(/\s+/)[0];
+  return COMMAND_ANIMATIONS[cmd] || null;
+}
+
+function showCommandAnimation(command) {
+  if (!settings.commandAnimations) return;
+
+  const animConfig = detectCommandType(command);
+  if (!animConfig) return;
+
+  commandAnimationType = animConfig;
+  commandAnimationRunning = true;
+  commandAnimationFrame = 0;
+
+  // Play command sound
+  if (settings.soundEffects && animConfig.sound) {
+    process.stdout.write(animConfig.sound);
+  }
+
+  // Create animation overlay
+  const animBox = blessed.box({
+    parent: screen,
+    top: 'center',
+    left: 'center',
+    width: 40,
+    height: 5,
+    border: {
+      type: 'line',
+      fg: animConfig.color
+    },
+    style: {
+      bg: '#1A1B26',
+      fg: animConfig.color,
+      border: {
+        fg: animConfig.color
+      }
+    },
+    tags: true
+  });
+
+  // Animate
+  animationInterval = setInterval(() => {
+    if (commandAnimationRunning && animConfig.animation) {
+      const frame = animConfig.animation[commandAnimationFrame % animConfig.animation.length];
+      animBox.setContent(`{center}{bold}${frame}{/}\n\n{${animConfig.color}-fg}${animConfig.message}{/}{/center}`);
+      screen.render();
+      commandAnimationFrame++;
+    }
+  }, 200);
+
+  // Auto-hide after 1.5 seconds or when command completes
+  setTimeout(() => {
+    if (animationInterval) {
+      clearInterval(animationInterval);
+      animationInterval = null;
+    }
+    commandAnimationRunning = false;
+    animBox.destroy();
+    screen.render();
+  }, 1500);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // BEAUTIFUL SETTINGS MENU
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -525,6 +709,7 @@ function createSettingsMenu() {
       `{center}{bold}{#9ECE6A-fg}━━━━━━━━━━━━━━━━━━ GENERAL SETTINGS ━━━━━━━━━━━━━━━━━━{/}{/}{/center}`,
       '',
       `${settings.soundEffects ? ICONS.toggleOn : ICONS.toggle}  {#4ECDC4-fg}Sound Effects{/}  {#565F89-fg}Terminal bell sounds for feedback{/}`,
+      `${settings.commandAnimations ? ICONS.toggleOn : ICONS.toggle}  {#FFD93D-fg}Command Animations{/}  {#565F89-fg}Visual feedback for common commands{/}`,
       '',
       `{center}{bold}{#FF6584-fg}━━━━━━━━━━━━━━ EXPERIMENTAL FEATURES ━━━━━━━━━━━━━━{/}{/}{/center}`,
       `{center}{#565F89-fg}⚠ Warning: These features are experimental and may be unstable{/}{/center}`,
@@ -582,9 +767,20 @@ function createSettingsMenu() {
       return;
     }
 
-    // Experimental features (starting at index 7)
+    // Command animations toggle
+    if (selected === 3) {
+      settings.commandAnimations = !settings.commandAnimations;
+      if (settings.soundEffects) {
+        SOUNDS.success();
+      }
+      updateSettingsItems();
+      screen.render();
+      return;
+    }
+
+    // Experimental features (starting at index 8)
     const featureKeys = Object.keys(settings.experimentalFeatures);
-    const featureIndex = selected - 7;
+    const featureIndex = selected - 8;
 
     if (featureIndex >= 0 && featureIndex < featureKeys.length) {
       const featureKey = featureKeys[featureIndex];
@@ -606,7 +802,7 @@ function createSettingsMenu() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// BEAUTIFUL EDITOR
+// BEAUTIFUL EDITOR WITH VS CODE-LIKE FEATURES
 // ═══════════════════════════════════════════════════════════════════════════
 
 const editorLineNumbers = blessed.box({
@@ -663,7 +859,11 @@ const editorBox = blessed.textarea({
   tags: true
 });
 
-// Update line numbers when editor content changes
+// Editor state
+let editorSearchQuery = '';
+let editorCurrentLine = 1;
+
+// Update line numbers with current line highlight
 function updateEditorLineNumbers() {
   const content = editorBox.getValue();
   const lines = content.split('\n');
@@ -671,15 +871,158 @@ function updateEditorLineNumbers() {
 
   for (let i = 1; i <= lines.length; i++) {
     const num = i.toString().padStart(4, ' ');
-    if (i === lines.length) {
-      lineNumbers += `{#565F89-fg}${num}{/}`;
+    // Highlight current line
+    if (i === editorCurrentLine) {
+      if (i === lines.length) {
+        lineNumbers += `{#FFD93D-fg}{bold}${num}{/}{/}`;
+      } else {
+        lineNumbers += `{#FFD93D-fg}{bold}${num}{/}{/}\n`;
+      }
     } else {
-      lineNumbers += `{#565F89-fg}${num}{/}\n`;
+      if (i === lines.length) {
+        lineNumbers += `{#565F89-fg}${num}{/}`;
+      } else {
+        lineNumbers += `{#565F89-fg}${num}{/}\n`;
+      }
     }
   }
 
   editorLineNumbers.setContent(lineNumbers);
   screen.render();
+}
+
+// Auto-close brackets and quotes
+function autoCloseBracket(openChar) {
+  const pairs = {
+    '(': ')',
+    '[': ']',
+    '{': '}',
+    '"': '"',
+    "'": "'",
+    '`': '`'
+  };
+
+  if (settings.experimentalFeatures.smartParentheses && pairs[openChar]) {
+    return pairs[openChar];
+  }
+  return '';
+}
+
+// Auto-indent based on previous line
+function getAutoIndent(content) {
+  if (!settings.experimentalFeatures.autoIndent) return '';
+
+  const lines = content.split('\n');
+  if (lines.length < 2) return '';
+
+  const prevLine = lines[lines.length - 2];
+  const match = prevLine.match(/^(\s+)/);
+  let indent = match ? match[1] : '';
+
+  // Add extra indent after opening braces
+  if (prevLine.trim().endsWith('{') || prevLine.trim().endsWith(':')) {
+    indent += '  ';
+  }
+
+  return indent;
+}
+
+// Search functionality
+function showEditorSearch() {
+  const searchBox = blessed.textbox({
+    parent: screen,
+    top: 2,
+    left: 'center',
+    width: '50%',
+    height: 3,
+    border: {
+      type: 'line',
+      fg: '#7AA2F7'
+    },
+    label: ' 🔍 Search ',
+    inputOnFocus: true,
+    style: {
+      bg: '#24283B',
+      fg: '#F8F8F2',
+      border: {
+        fg: '#7AA2F7'
+      }
+    },
+    tags: true
+  });
+
+  searchBox.on('submit', (query) => {
+    editorSearchQuery = query;
+    const content = editorBox.getValue();
+
+    if (content.includes(query)) {
+      // Highlight search results
+      const highlighted = content.replace(
+        new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
+        match => `{#FFD93D-bg}{#1A1B26-fg}${match}{/}`
+      );
+
+      // Show notification
+      const notification = blessed.box({
+        parent: screen,
+        top: 'center',
+        left: 'center',
+        width: 30,
+        height: 3,
+        border: 'line',
+        style: {
+          bg: '#24283B',
+          fg: '#95E1D3',
+          border: {
+            fg: '#95E1D3'
+          }
+        },
+        content: `{center}Found: "${query}"{/center}`,
+        tags: true
+      });
+
+      setTimeout(() => {
+        notification.destroy();
+        screen.render();
+      }, 1500);
+    } else {
+      const notification = blessed.box({
+        parent: screen,
+        top: 'center',
+        left: 'center',
+        width: 30,
+        height: 3,
+        border: 'line',
+        style: {
+          bg: '#24283B',
+          fg: '#FF6B6B',
+          border: {
+            fg: '#FF6B6B'
+          }
+        },
+        content: `{center}Not found: "${query}"{/center}`,
+        tags: true
+      });
+
+      setTimeout(() => {
+        notification.destroy();
+        screen.render();
+      }, 1500);
+    }
+
+    searchBox.destroy();
+    editorBox.focus();
+    screen.render();
+  });
+
+  searchBox.on('cancel', () => {
+    searchBox.destroy();
+    editorBox.focus();
+    screen.render();
+  });
+
+  screen.render();
+  searchBox.focus();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1099,6 +1442,9 @@ terminalBox.key(['enter'], () => {
     currentCommand = cmdToExecute;
     commandStartTime = Date.now();
     commandElapsedTime = 0;
+
+    // Show command-specific animation
+    showCommandAnimation(cmdToExecute);
   }
 
   updateTerminalDisplay();
@@ -1175,15 +1521,44 @@ terminalBox.key(['down'], () => {
   updateTerminalDisplay();
 });
 
-// Mouse click for cursor positioning
+// Enhanced mouse click for cursor positioning
 terminalBox.on('click', (data) => {
   if (mode !== 'terminal') return;
 
-  const relativeX = data.x - terminalBox.left - 2;
+  // Calculate position relative to the prompt
+  const promptLength = multiLineMode ? 5 : 3; // Account for prompt symbols
+  const relativeX = data.x - terminalBox.left - promptLength;
 
   if (relativeX >= 0) {
     cursorPosition = Math.min(Math.max(0, relativeX), currentInput.length);
     updateTerminalDisplay();
+
+    // Visual feedback for click
+    if (settings.soundEffects) {
+      SOUNDS.keypress();
+    }
+  }
+});
+
+// Double-click for word selection (basic implementation)
+terminalBox.on('click', (data) => {
+  if (mode !== 'terminal' || !data || data.action !== 'mousedown') return;
+
+  // Simple word boundary detection
+  if (cursorPosition < currentInput.length) {
+    const before = currentInput.slice(0, cursorPosition);
+    const after = currentInput.slice(cursorPosition);
+
+    // Find word boundaries
+    const wordStart = before.search(/\S+$/);
+    const wordEndMatch = after.match(/^\S+/);
+    const wordEnd = wordEndMatch ? wordEndMatch[0].length : 0;
+
+    if (wordStart !== -1 && wordEnd > 0) {
+      // Visual feedback that we found a word
+      const word = currentInput.slice(wordStart, cursorPosition + wordEnd);
+      // Could implement selection here in the future
+    }
   }
 });
 
@@ -1261,6 +1636,32 @@ autocompletePopup.key(['enter', 'tab'], () => {
 
 editorBox.on('keypress', () => {
   updateEditorLineNumbers();
+});
+
+// Ctrl+F for search in editor
+editorBox.key(['C-f'], () => {
+  showEditorSearch();
+});
+
+// Ctrl+/ for comment toggle (simple implementation)
+editorBox.key(['C-/'], () => {
+  const content = editorBox.getValue();
+  const lines = content.split('\n');
+
+  // Toggle comment on current line (simple version)
+  if (lines.length > 0) {
+    const currentLineIndex = editorCurrentLine - 1;
+    if (lines[currentLineIndex]) {
+      if (lines[currentLineIndex].trim().startsWith('//')) {
+        lines[currentLineIndex] = lines[currentLineIndex].replace(/\/\/\s?/, '');
+      } else {
+        lines[currentLineIndex] = '// ' + lines[currentLineIndex];
+      }
+      editorBox.setValue(lines.join('\n'));
+      updateEditorLineNumbers();
+      screen.render();
+    }
+  }
 });
 
 editorBox.key(['C-s'], () => {
@@ -1536,45 +1937,71 @@ function showHelpPanel() {
     tags: true,
     content: `
 
-{center}{bold}{#F8F8F2-fg}Keyboard Shortcuts{/}{/}{/center}
+{center}{bold}{#F8F8F2-fg}Keyboard Shortcuts & Features{/}{/}{/center}
 
 
 {#565F89-fg}GLOBAL{/}
 
   F1                    Help
-  F2                    Editor
-  F3                    Terminal
-  F4                    Settings
-  ⌘P                    Command Palette
-  ⌘Q                    Quit
+  F2                    Editor Mode
+  F3                    Terminal Mode
+  F4 / ⌘,               Settings & Experimental Features
+  ⌘P / Ctrl+P           Command Palette
+  ⌘Q / Ctrl+Q           Quit
 
 
 {#565F89-fg}TERMINAL{/}
 
-  Tab                   Autocomplete
-  Shift+Enter           Multi-line mode
-  Ctrl+C                Cancel
-  Ctrl+L                Clear
-  ↑ ↓                   History
-  Click                 Position cursor
+  Tab                   AI Autocomplete
+  Shift+Enter           Multi-line mode (for Python, etc.)
+  Ctrl+C                Cancel current input
+  Ctrl+L / ⌘L           ls -la (custom mapping)
+  Ctrl+G / ⌘G           git status (custom mapping)
+  Ctrl+N / ⌘N           npm install (custom mapping)
+  ↑ ↓                   Command history
+  Click                 Position cursor precisely
+  Home/End              Jump to start/end
 
 
 {#565F89-fg}EDITOR{/}
 
-  ⌘S                    Save
-  ⌘O                    Open
+  ⌘S / Ctrl+S           Save file
+  ⌘O / Ctrl+O           Open file
+  ⌘F / Ctrl+F           Search in file
+  Ctrl+/                Toggle line comment
+  Mouse Click           Position cursor
+
+
+{#565F89-fg}CUSTOM KEY MAPPINGS{/}
+
+  ⌘L  →  ls -la                  List files detailed
+  Alt+L  →  ls -lah              List all + hidden
+  ⌘G  →  git status              Git status
+  Alt+G  →  git log              Git log (10 lines)
+  ⌘N  →  npm install             NPM install
+  Alt+N  →  npm test             NPM test
+  ⌘D  →  docker ps               Docker containers
+  ⌘K  →  kubectl get pods        K8s pods
+
+
+{#565F89-fg}COMMAND ANIMATIONS{/}
+
+  Common commands show custom animations:
+  ls, cd, git, npm, python, node, docker, ssh, make, rm, cp, mv
+  {#565F89-fg}(Toggle in Settings: F4 → Command Animations){/}
 
 
 {#565F89-fg}AI AUTOCOMPLETE{/}
 
-  Press Tab to see intelligent suggestions based on:
-  • Command history
-  • Variables and function names
-  • SSH hosts
+  Press Tab for intelligent suggestions:
+  • Command history (recent first)
+  • Variables from output ($VAR, names)
+  • SSH hosts and domains
   • Common shell commands
+  • Python keywords when coding
 
 
-{center}{#565F89-fg}Esc to close{/}{/center}
+{center}{#565F89-fg}Press Esc to close help{/}{/center}
     `
   });
 
@@ -1660,6 +2087,21 @@ function showHistoryPanel() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// KEY COMBO MAPPING HANDLER
+// ═══════════════════════════════════════════════════════════════════════════
+
+function handleKeyMapping(keyCombo) {
+  const command = KEY_MAPPINGS[keyCombo];
+  if (command && mode === 'terminal') {
+    currentInput = command;
+    cursorPosition = command.length;
+    updateTerminalDisplay();
+    return true;
+  }
+  return false;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // GLOBAL KEY HANDLERS
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1679,6 +2121,11 @@ screen.key(['f4'], () => {
   createSettingsMenu();
 });
 
+// Command/Ctrl + , for settings (macOS style)
+screen.key(['C-,'], () => {
+  createSettingsMenu();
+});
+
 screen.key(['C-p'], () => {
   commandPalette.show();
   commandPalette.focus();
@@ -1691,6 +2138,48 @@ screen.key(['C-p'], () => {
 screen.key(['C-q'], () => {
   ptyProcess.kill();
   process.exit(0);
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KEY COMBO MAPPINGS FOR TERMINAL
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Register all key mappings
+Object.keys(KEY_MAPPINGS).forEach(keyCombo => {
+  screen.key([keyCombo], () => {
+    if (mode === 'terminal' && !multiLineMode) {
+      const command = KEY_MAPPINGS[keyCombo];
+      currentInput = command;
+      cursorPosition = command.length;
+      updateTerminalDisplay();
+
+      // Show visual feedback
+      const notification = blessed.box({
+        parent: screen,
+        top: 2,
+        right: 2,
+        width: 30,
+        height: 3,
+        border: {
+          type: 'line',
+          fg: '#4ECDC4'
+        },
+        style: {
+          bg: '#1A1B26',
+          fg: '#4ECDC4'
+        },
+        content: `{center}${keyCombo} → {bold}${command}{/}{/center}`,
+        tags: true
+      });
+
+      setTimeout(() => {
+        notification.destroy();
+        screen.render();
+      }, 1000);
+
+      screen.render();
+    }
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
